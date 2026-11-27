@@ -1,0 +1,27 @@
+{
+  "name": "studymind-backend",
+  "version": "1.0.0",
+  "description": "StudyMind AI Backend REST API Server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "seed": "node seed/seed.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.3.1",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0"
+  },
+  "keywords": ["education", "ai", "study-platform", "fullstack", "react", "fastapi", "nodejs", "express", "mongodb"],
+  "author": "StudyMind AI Team",
+  "license": "ISC"
+}
