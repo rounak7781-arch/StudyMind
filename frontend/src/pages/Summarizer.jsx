@@ -120,10 +120,10 @@ const Summarizer = () => {
               <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100 mb-3">
                 Summary
               </h3>
-              <p className="text-slate-800 dark:text-slate-200 leading-relaxed">{summary.data.summary}</p>
+              <p className="text-slate-800 dark:text-slate-200 leading-relaxed">{summary.summary}</p>
               <div className="flex mt-4 justify-end">
                 <button
-                  onClick={() => copyToClipboard(summary.data.summary)}
+                  onClick={() => copyToClipboard(summary.summary)}
                   className="px-3 py-1.5 text-xs rounded-full border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 hover:bg-brand-50/90 dark:hover:bg-brand-950/90"
                 >
                   <Copy className="h-3 w-3" /> Copy
@@ -137,7 +137,7 @@ const Summarizer = () => {
                 Key Points
               </h3>
               <ul className="space-y-2 text-slate-700 dark:text-slate-300 list-disc pl-5">
-                {summary.data.key_points.map((point, index) => (
+                {summary.key_points.map((point, index) => (
                   <li key={index} className="flex">
                     <Circle className="h-3 w-3 mt-0.5 mr-2 flex-shrink-0 text-brand-500" />
                     <span>{point}</span>
@@ -152,7 +152,7 @@ const Summarizer = () => {
                 Important Terms
               </h3>
               <div className="flex flex-wrap gap-2">
-                {summary.data.important_terms.map((term, index) => (
+                {summary.important_terms.map((term, index) => (
                   <span
                     key={index}
                     className="px-3 py-1.5 text-xs rounded-full border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80"
@@ -167,19 +167,19 @@ const Summarizer = () => {
             <div className="grid grid-cols-2 gap-4 text-sm text-slate-500 dark:text-slate-400">
               <div>
                 <p className="font-medium">Original Words:</p>
-                <p>{summary.data.word_count_original}</p>
+                <p>{summary.word_count_original}</p>
               </div>
               <div>
                 <p className="font-medium">Summary Words:</p>
-                <p>{summary.data.word_count_summary}</p>
+                <p>{summary.word_count_summary}</p>
               </div>
               <div>
                 <p className="font-medium">Reduction:</p>
-                <p>{summary.data.reduction_percentage}%</p>
+                <p>{summary.reduction_percentage}%</p>
               </div>
               <div>
                 <p className="font-medium">Source:</p>
-                <p>{summary.data.source}</p>
+                <p>{summary.source}</p>
               </div>
             </div>
           </div>

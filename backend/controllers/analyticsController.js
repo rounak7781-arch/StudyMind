@@ -1,177 +1,213 @@
-const Note = require('../models/Note');
-const Task = require('../models/Task');
-const Quiz = require('../models/Quiz');
-const QuizResult = require('../models/QuizResult');
+
 const StudySession = require('../models/StudySession');
-const Recommendation = require('../models/Recommendation');
+const QuizResult = require('../models/QuizResult');
+const Task = require('../models/Task');
+const User = require('../models/User');
 
-// @desc    Get aggregated dashboard stats
-// @route   GET /api/analytics/dashboard
-// @access  Private
-exports.getDashboardStats = async (req, res, next) => {
+// 1. Dashboard Statistics
+const getDashboardStats = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user._id || req.user.id;
 
-    // 1. Counts
-    const totalNotes = await Note.countDocuments({ user: userId });
-    const totalTasks = await Task.countDocuments({ user: userId });
-    const completedTasks = await Task.countDocuments({ user: userId, isCompleted: true });
-    const totalQuizzes = await Quiz.countDocuments({ user: userId });
-    const quizzesTaken = await QuizResult.countDocuments({ user: userId });
+    const [studyStats, quizStats, taskStats] = await Promise.all([
+      StudySession.aggregate([
+        { $match: { user: userId } },
+        {
+          $group: {
+            _id: null,
+            totalMinutes: { $sum: '$durationMinutes' },
+            totalSessions: { $sum: 1 },
+          },
+        },
+      ]),
 
-    // 2. Average Quiz Score
-    const quizResults = await QuizResult.find({ user: userId });
-    const averageScore =
-      quizResults.length > 0
-        ? Math.round(
-            quizResults.reduce((acc, curr) => acc + curr.percentage, 0) /
-              quizResults.length
-          )
-        : 0;
+      QuizResult.aggregate([
+        { $match: { user: userId } },
+        {
+          $group: {
+            _id: null,
+            totalQuizzes: { $sum: 1 },
+            averageScore: { $avg: '$percentage' },
+          },
+        },
+      ]),
 
-    // 3. Study Hours from StudySessions
-    const sessions = await StudySession.find({ user: userId });
-    const totalStudyMinutes = sessions.reduce((acc, curr) => acc + (curr.durationMinutes || 0), 0);
-    const totalStudyHours = Math.round((totalStudyMinutes / 60) * 10) / 10;
+      Task.aggregate([
+        { $match: { user: userId } },
+        {
+          $group: {
+            _id: null,
+            totalTasks: { $sum: 1 },
+            completedTasks: {
+              $sum: { $cond: ['$isCompleted', 1, 0] },
+            },
+          },
+        },
+      ]),
+    ]);
 
-    // 4. Recent Activity (latest notes, completed tasks, quiz results)
-    const recentNotes = await Note.find({ user: userId })
-      .sort({ createdAt: -1 })
-      .limit(3)
-      .select('title subject createdAt');
+    const userStats = await User.findById(userId)
+      .select('currentStreak longestStreak totalActiveDays');
 
-    const recentQuizzes = await QuizResult.find({ user: userId })
-      .sort({ createdAt: -1 })
-      .limit(3)
-      .select('quizTitle subject percentage score totalQuestions createdAt');
-
-    const recentTasks = await Task.find({ user: userId, isCompleted: true })
-      .sort({ completedAt: -1 })
-      .limit(3)
-      .select('title subject completedAt');
-
-    const activeRecommendations = await Recommendation.find({
-      user: userId,
-      isDismissed: false,
-    })
-      .sort({ priority: 1, createdAt: -1 })
-      .limit(3);
+    const totalMinutes = studyStats[0]?.totalMinutes || 0;
 
     res.status(200).json({
       success: true,
-      stats: {
-        totalNotes,
-        totalTasks,
-        completedTasks,
-        totalQuizzes,
-        quizzesTaken,
-        averageScore,
-        totalStudyHours,
-        taskCompletionRate: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0,
+      data: {
+        totalStudyHours: Number((totalMinutes / 60).toFixed(2)),
+        totalStudyMinutes: totalMinutes,
+        totalStudySessions: studyStats[0]?.totalSessions || 0,
+        totalQuizzes: quizStats[0]?.totalQuizzes || 0,
+        averageScore: Number(
+          (quizStats[0]?.averageScore || 0).toFixed(2)
+        ),
+
+        totalTasks: taskStats[0]?.totalTasks || 0,
+        completedTasks: taskStats[0]?.completedTasks || 0,
+        taskCompletionRate: taskStats[0]?.totalTasks
+          ? Number(
+              (
+                (taskStats[0].completedTasks /
+                  taskStats[0].totalTasks) *
+                100
+              ).toFixed(1)
+            )
+          : 0,
+
+        currentStreak: userStats?.currentStreak || 0,
+        longestStreak: userStats?.longestStreak || 0,
+        totalActiveDays: userStats?.totalActiveDays || 0,
       },
-      recentActivity: {
-        notes: recentNotes,
-        quizResults: recentQuizzes,
-        tasks: recentTasks,
-      },
-      recommendations: activeRecommendations,
     });
   } catch (error) {
-    next(error);
+    console.error('Dashboard analytics error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to load dashboard statistics',
+    });
   }
 };
-
-// @desc    Get detailed subject-wise performance analytics
-// @route   GET /api/analytics/subjects
-// @access  Private
-exports.getSubjectPerformance = async (req, res, next) => {
+// 2. Subject-wise Performance
+const getSubjectPerformance = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user._id || req.user.id;
 
-    // Aggregate quiz scores by subject
-    const subjectScores = await QuizResult.aggregate([
-      { $match: { user: req.user._id } },
+    const subjects = await QuizResult.aggregate([
+      { $match: { user: userId } },
       {
         $group: {
           _id: '$subject',
           averageScore: { $avg: '$percentage' },
-          totalAttempts: { $sum: 1 },
-          highestScore: { $max: '$percentage' },
+          totalQuizzes: { $sum: 1 },
         },
       },
-    ]);
-
-    // Aggregate study hours by subject
-    const subjectHours = await StudySession.aggregate([
-      { $match: { user: req.user._id } },
       {
-        $group: {
-          _id: '$subject',
-          totalMinutes: { $sum: '$durationMinutes' },
+        $project: {
+          _id: 0,
+          name: '$_id',
+          averageScore: { $round: ['$averageScore', 2] },
+          totalQuizzes: 1,
         },
       },
+      { $sort: { averageScore: -1 } },
     ]);
-
-    // Map into unified subject breakdown
-    const defaultSubjects = [
-      'DBMS',
-      'Operating Systems',
-      'Computer Networks',
-      'Data Structures',
-      'Web Development',
-    ];
-
-    const performance = defaultSubjects.map((sub) => {
-      const scoreObj = subjectScores.find((s) => s._id === sub);
-      const hourObj = subjectHours.find((h) => h._id === sub);
-
-      const avgScore = scoreObj ? Math.round(scoreObj.averageScore) : 70;
-      const attempts = scoreObj ? scoreObj.totalAttempts : 0;
-      const hours = hourObj ? Math.round((hourObj.totalMinutes / 60) * 10) / 10 : 1.5;
-
-      return {
-        subject: sub,
-        averageScore: avgScore,
-        quizzesTaken: attempts,
-        studyHours: hours,
-        status: avgScore >= 80 ? 'Mastered' : avgScore >= 65 ? 'Good' : 'Needs Attention',
-      };
-    });
 
     res.status(200).json({
       success: true,
-      performance,
+      data: subjects,
     });
   } catch (error) {
-    next(error);
+    console.error('Subject performance error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to load subject performance',
+    });
   }
 };
 
-// @desc    Get weekly study progress & trends (Chart data)
-// @route   GET /api/analytics/weekly-progress
-// @access  Private
-exports.getWeeklyProgress = async (req, res, next) => {
+
+// 3. Weekly Study Progress
+const getWeeklyProgress = async (req, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req.user._id || req.user.id;
 
-    // Weekly days labels
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const today = new Date();
+    today.setUTCHours(23, 59, 59, 999);
 
-    // Realistic demo analytics structure
-    const studyHoursPerDay = [2.5, 3.0, 1.8, 4.0, 2.2, 5.0, 3.5];
-    const quizScoresPerDay = [75, 80, 70, 85, 90, 82, 88];
-    const tasksDonePerDay = [3, 2, 4, 1, 5, 2, 3];
+    const startDate = new Date();
+    startDate.setUTCHours(0, 0, 0, 0);
+    startDate.setUTCDate(startDate.getUTCDate() - 6);
+
+    const weeklyData = await StudySession.aggregate([
+      {
+        $match: {
+          user: userId,
+          sessionDate: {
+            $gte: startDate,
+            $lte: today,
+          },
+        },
+      },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: '%Y-%m-%d',
+              date: '$sessionDate',
+              timezone: 'Asia/Kolkata',
+            },
+          },
+          totalMinutes: { $sum: '$durationMinutes' },
+          sessions: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const progress = [];
+
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date();
+      date.setUTCHours(0, 0, 0, 0);
+      date.setUTCDate(date.getUTCDate() - i);
+
+      const dateKey = date.toLocaleDateString('en-CA', {
+        timeZone: 'Asia/Kolkata',
+      });
+
+      const dayData = weeklyData.find(
+        (item) => item._id === dateKey
+      );
+
+      progress.push({
+        date: dateKey,
+        day: date.toLocaleDateString('en-US', {
+          weekday: 'short',
+          timeZone: 'Asia/Kolkata',
+        }),
+        totalMinutes: dayData?.totalMinutes || 0,
+        studyHours: Number(
+          ((dayData?.totalMinutes || 0) / 60).toFixed(2)
+        ),
+        sessions: dayData?.sessions || 0,
+      });
+    }
 
     res.status(200).json({
       success: true,
-      labels: days,
-      datasets: {
-        studyHours: studyHoursPerDay,
-        quizScores: quizScoresPerDay,
-        tasksCompleted: tasksDonePerDay,
-      },
+      data: progress,
     });
   } catch (error) {
-    next(error);
+    console.error('Weekly progress error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to load weekly progress',
+    });
   }
+};
+
+
+module.exports = {
+  getDashboardStats,
+  getSubjectPerformance,
+  getWeeklyProgress,
 };

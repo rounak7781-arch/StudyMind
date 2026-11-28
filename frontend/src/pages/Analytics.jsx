@@ -9,7 +9,8 @@ import {
   Clock,
   Trophy,
   RefreshCw,
-  
+  BookOpen,
+  BrainCircuit,
   List
 } from 'lucide-react';
 import { Bar } from 'react-chartjs-2';
@@ -17,7 +18,8 @@ import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
-  PointElement,
+BarElement,
+PointElement,
   LineElement,
   Title,
   Tooltip,
@@ -28,7 +30,16 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
 // Register chart.js components
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend);
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend
+);
 
 const Analytics = () => {
   const { user } = useAuth();
@@ -49,10 +60,13 @@ const Analytics = () => {
           analyticsService.getSubjectPerformance(),
           analyticsService.getWeeklyProgress()
         ]);
+        console.log("DASHBOARD:", stats);
+console.log("SUBJECTS:", subjects);
+console.log("WEEKLY:", weekly);
 
-        setDashboardStats(stats);
-        setSubjectPerformance(subjects);
-        setWeeklyProgress(weekly);
+        setDashboardStats(stats.data);
+setSubjectPerformance(subjects.data);
+setWeeklyProgress(weekly.data);
         setError(null);
       } catch (err) {
         console.error('Failed to load analytics data:', err);
@@ -138,10 +152,14 @@ const Analytics = () => {
 
   // Prepare chart data
   const subjectChartData = {
-    labels: subjectPerformance?.map(subject => subject.name) || [],
+    labels: Array.isArray(subjectPerformance)
+  ? subjectPerformance.map(subject => subject.name)
+  : [],
     datasets: [{
       label: 'Average Score',
-      data: subjectPerformance?.map(subject => subject.averageScore) || [],
+      data: Array.isArray(subjectPerformance)
+  ? subjectPerformance.map(subject => subject.averageScore)
+  : [],
       backgroundColor: 'rgba(59, 130, 246, 0.5)',
       borderColor: 'rgba(59, 130, 246, 1)',
       borderWidth: 1
@@ -207,7 +225,9 @@ const Analytics = () => {
             </div>
             <div>
               <h3 className="text-sm font-medium text-gray-500">Total Study Materials</h3>
-              <p className="text-xl font-bold text-gray-900">{dashboardStats?.totalNotes || 0}</p>
+              <p className="text-xl font-bold text-gray-900">
+  {dashboardStats?.totalQuizzes || 0}
+</p>
               <TrendingUp className="ml-2 h-4 w-4 text-green-500" />
             </div>
           </div>
@@ -219,7 +239,7 @@ const Analytics = () => {
             </div>
             <div>
               <h3 className="text-sm font-medium text-gray-500">Quizzes Completed</h3>
-              <p className="text-xl font-bold text-gray-900">{dashboardStats?.quizzesTaken || 0}</p>
+              <p className="text-xl font-bold text-gray-900">{dashboardStats?.totalQuizzes || 0}</p>
               <TrendingUp className="ml-2 h-4 w-4 text-green-500" />
             </div>
           </div>
@@ -260,7 +280,7 @@ const Analytics = () => {
         {/* Subject Performance Section */}
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
           <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center space-x-2">
-            <Array className="h-5 w-5 text-indigo-600" />
+            <List className="h-5 w-5 text-indigo-600" />
             Subject Performance
           </h2>
 

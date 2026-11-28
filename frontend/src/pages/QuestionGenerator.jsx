@@ -41,7 +41,7 @@ const QuestionGenerator = () => {
     setLoading(true);
     try {
       const response = await quizService.generateQuiz(formData);
-      setQuiz(response.data.quiz);
+      setQuiz(response.quiz);
       setSubmitted(false);
       setUserAnswers({});
       setScore(null);

@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { aiService } from '../services/aiService';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Bot, MessageSquare, Loader2, TrendingUp, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Bot, MessageSquare, Loader2, TrendingUp, CheckCircle, AlertTriangle,Send } from 'lucide-react';
+import TextToSpeech from '../components/TextToSpeech';
 
 const Assistant = () => {
   const { user } = useAuth();
@@ -49,14 +50,16 @@ const Assistant = () => {
     setLoading(true);
 
     try {
-      const response = await AiService.chat(userMessage, messages);
+      const response = await aiService.chat(userMessage, messages);
+      console.log('AI RESPONSE:', response);
+console.log('AI REPLY:', response?.reply);
       const botMessage = {
-        id: Date.now() + 1,
-        role: 'assistant',
-        content: response.reply,
-      };
+  id: Date.now() + 1,
+  role: 'assistant',
+  content: response.data.reply,
+};
       setMessages((prev) => [...prev, botMessage]);
-      setSuggestions(response.suggested_follow_ups || []);
+      setSuggestions(response.data.suggested_follow_ups || []);
     } catch (error) {
       console.error('Chat error:', error);
       showToast('Failed to get response from AI Assistant', 'error');
@@ -102,10 +105,18 @@ const Assistant = () => {
             }`}>
               <p className="whitespace-pre-wrap break-words text-sm">{msg.content}</p>
               {msg.role === 'assistant' && (
-                <div className="flex items-center gap-2 mt-2 text-xs">
-                  <span className="text-slate-400 dark:text-slate-500">StudyMind AI</span>
-                </div>
-              )}
+  <>
+    <div className="flex items-center gap-2 mt-2 text-xs">
+      <span className="text-slate-400 dark:text-slate-500">
+        StudyMind AI
+      </span>
+    </div>
+
+    <div className="mt-3">
+      <TextToSpeech text={msg.content} />
+    </div>
+  </>
+)}
             </div>
           </div>
         ))}

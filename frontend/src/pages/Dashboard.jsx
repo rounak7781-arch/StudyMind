@@ -16,8 +16,7 @@ const Dashboard = () => {
       try {
         setLoading(true);
         const dashboardStats = await analyticsService.getDashboardStats();
-        setStats(dashboardStats);
-
+setStats(dashboardStats.data);
         const recs = await recommendationService.getRecommendations();
         setRecommendations(recs);
       } catch (err) {
@@ -109,21 +108,39 @@ const Dashboard = () => {
             </a>
           </div>
         </div>
+        {/* Study Streak Card */}
+<div className="bg-white rounded-lg shadow-md p-5 mb-6">
+  <div className="flex items-center gap-3">
+    <span className="text-3xl">🔥</span>
+    <div>
+      <h3 className="text-sm font-medium text-gray-500">
+        Current Study Streak
+      </h3>
+      <p className="text-2xl font-bold text-orange-600">
+        {stats?.currentStreak || 0} Days
+      </p>
+      <p className="text-sm text-gray-500">
+        Longest Streak: {stats?.longestStreak || 0} Days
+      </p>
+    </div>
+  </div>
+</div>
 
         {/* Stat Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {/* Total Study Materials */}
-          <div className="bg-white rounded-lg shadow-md p-4 flex items-center space-x-4 transition-transform hover:-translate-y-1">
-            <div className="bg-blue-100 p-3 rounded-lg">
-              <BookOpen className="h-5 w-5 text-blue-600" />
-            </div>
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Total Study Materials</h3>
-              <p className="text-xl font-bold text-gray-900">{stats?.totalNotes || 0}</p>
-              <TrendingUp className="ml-2 h-4 w-4 text-green-500" />
-            </div>
-          </div>
+        {/* Study Streak */}
+<div className="bg-white rounded-lg shadow-md p-5 mb-6">
+  <h3 className="text-sm font-medium text-gray-500">
+    🔥 Current Study Streak
+  </h3>
 
+  <p className="text-2xl font-bold text-orange-600">
+    {stats?.currentStreak || 0} Days
+  </p>
+
+  <p className="text-sm text-gray-500">
+    Longest Streak: {stats?.longestStreak || 0} Days
+  </p>
+</div>
           {/* Quizzes Completed */}
           <div className="bg-white rounded-lg shadow-md p-4 flex items-center space-x-4 transition-transform hover:-translate-y-1">
             <div className="bg-purple-100 p-3 rounded-lg">
@@ -131,7 +148,7 @@ const Dashboard = () => {
             </div>
             <div>
               <h3 className="text-sm font-medium text-gray-500">Quizzes Completed</h3>
-              <p className="text-xl font-bold text-gray-900">{stats?.quizzesTaken || 0}</p>
+              <p className="text-xl font-bold text-gray-900">{stats?.totalQuizzes || 0}</p>
               <TrendingUp className="ml-2 h-4 w-4 text-green-500" />
             </div>
           </div>
@@ -143,12 +160,15 @@ const Dashboard = () => {
             </div>
             <div>
               <h3 className="text-sm font-medium text-gray-500">Average Score</h3>
-              <p className="text-xl font-bold text-gray-900">{stats?.averageScore?.toFixed(1)}%</p>
-              {stats?.averageScore && stats?.averageScore >= 80 ? (
-                <TrendingUp className="ml-2 h-4 w-4 text-green-500" />
-              ) : (
-                <TrendingDown className="ml-2 h-4 w-4 text-red-500" />
-              )}
+              <p className="text-xl font-bold text-gray-900">
+  {(stats?.averageScore ?? 0).toFixed(1)}%
+</p>
+
+{(stats?.averageScore ?? 0) >= 70 ? (
+  <TrendingUp className="ml-2 h-4 w-4 text-green-500" />
+) : (
+  <TrendingDown className="ml-2 h-4 w-4 text-red-500" />
+)}
             </div>
           </div>
 
@@ -183,7 +203,7 @@ const Dashboard = () => {
             </div>
             <div>
               <h3 className="text-sm font-medium text-gray-500">Task Completion Rate</h3>
-              <p className="text-xl font-bold text-gray-900">{stats?.taskCompletionRate?.toFixed(1)}%</p>
+              <p className="text-xl font-bold text-gray-900">{(stats?.taskCompletionRate ?? 0).toFixed(1)}%</p>
               {stats?.taskCompletionRate && stats?.taskCompletionRate >= 70 ? (
                 <TrendingUp className="ml-2 h-4 w-4 text-green-500" />
               ) : (
@@ -269,7 +289,6 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
-    </div>
   );
 };
 

@@ -2,6 +2,7 @@ const Quiz = require('../models/Quiz');
 const QuizResult = require('../models/QuizResult');
 const StudySession = require('../models/StudySession');
 const AIService = require('../services/aiService');
+const updateStudyStreak = require('../services/streakService');
 
 // @desc    Generate a new AI quiz from study text or topic
 // @route   POST /api/quiz/generate
@@ -167,6 +168,7 @@ exports.submitQuiz = async (req, res, next) => {
       durationMinutes: Math.max(1, Math.round((timeTakenSeconds || 60) / 60)),
       quizzesAttempted: 1,
     });
+    await updateStudyStreak(req.user.id);
 
     res.status(201).json({
       success: true,

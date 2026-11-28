@@ -49,6 +49,26 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 15,
     },
+    // Study Streak System
+currentStreak: {
+  type: Number,
+  default: 0,
+},
+
+longestStreak: {
+  type: Number,
+  default: 0,
+},
+
+lastStudyDate: {
+  type: String,
+  default: null,
+},
+
+totalActiveDays: {
+  type: Number,
+  default: 0,
+},
   },
   {
     timestamps: true,
